@@ -11,10 +11,16 @@ spec:
       {{- include "leartech.selectorLabels" . | nindent 6 }}
   template:
     metadata:
-      {{- with .Values.podAnnotations }}
       annotations:
+        # A CONFIG CHANGE ROLLS THE POD. The observer reads SERVICES_JSON (the per-service map),
+        # WATCH_NAMESPACE and the dispatch tunables once at startup, from the ConfigMap this
+        # chart renders. Without a checksum on the pod template a ConfigMap edit applies and the
+        # running pod keeps the old map — so a service added to services/ is not tested until
+        # somebody restarts it, and the Arrival it produces is Skipped, which names no cause.
+        checksum/config: {{ include (print $.Template.BasePath "/configmap.yaml") . | sha256sum | quote }}
+        {{- with .Values.podAnnotations }}
         {{- toYaml . | nindent 8 }}
-      {{- end }}
+        {{- end }}
       labels:
         {{- include "leartech.labels" . | nindent 8 }}
     spec:
