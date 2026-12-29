@@ -543,3 +543,19 @@ func TestChart_RBACIsRenderedInTheWatchNamespace(t *testing.T) {
 		assert.Equal(t, "staging", md["namespace"])
 	}
 }
+
+// The observer reads SERVICES_JSON and WATCH_NAMESPACE once at startup, from the ConfigMap this
+// chart renders. Without a checksum on the pod template a ConfigMap edit applies and the running
+// pod keeps the old map — a service added to `services` is then never tested, and its Arrival
+// says Skipped with no cause named.
+//
+// proven-by: TestChart_DeploymentRollsWhenTheConfigChanges
+func TestChart_DeploymentRollsWhenTheConfigChanges(t *testing.T) {
+	body := renderChart(t, nil)["templates/deployment.yaml"]
+	docs := parseYAMLDocs(t, body)
+	require.Len(t, docs, 1)
+	md := mustNested(t, docs[0], "spec", "template", "metadata")
+	ann, _ := md["annotations"].(map[string]any)
+	_, ok := ann["checksum/config"]
+	require.True(t, ok, "the pod template must carry checksum/config so a ConfigMap change rolls the pod")
+}
