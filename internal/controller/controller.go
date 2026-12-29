@@ -95,6 +95,19 @@ type Config struct {
 	// and observe a mixed old+new pod response (see Tier-2 demo finding
 	// in qa-architecture/tier-2-demo.md). Zero falls back to 5 minutes.
 	RolloutTimeout time.Duration
+
+	// MaxConcurrentTesting caps how many Arrivals in the namespace may be
+	// Testing at once. Zero uses defaultMaxConcurrentTesting.
+	MaxConcurrentTesting int
+
+	// PeerRolloutGate defers a dispatch while another Deployment in the
+	// namespace is mid-rollout (a peer-dependent pack would then fail for a
+	// reason that is not the service under test).
+	PeerRolloutGate bool
+
+	// MaxDeferral bounds how long a gate may hold an Arrival in Pending. Zero
+	// leaves it unbounded.
+	MaxDeferral time.Duration
 }
 
 // Controller runs the Arrival lifecycle loop.
@@ -290,6 +303,18 @@ func (c *Controller) handlePending(ctx context.Context, u *unstructured.Unstruct
 			"phase":       PhaseSkipped,
 			"finalizedAt": time.Now().UTC().Format(time.RFC3339),
 		})
+		return
+	}
+
+	// The dispatch gate runs BEFORE the in-flight guard.
+	// proven-by: TestHandlePending_DeferredArrivalStaysPending
+	if reason := c.dispatchGate(ctx, u); reason != "" {
+		log.Info().
+			Str("event", "arrival_deferred").
+			Str("arrival", name).
+			Str("service", service).
+			Str("reason", reason).
+			Msg("dispatch deferred")
 		return
 	}
 

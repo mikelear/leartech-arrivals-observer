@@ -120,6 +120,19 @@ type Config struct {
 	DispatchHealthPollSeconds      int    `envconfig:"DISPATCH_HEALTH_POLL_SECONDS" default:"5"`
 	DispatchHealthSuccessThreshold int    `envconfig:"DISPATCH_HEALTH_SUCCESS_THRESHOLD" default:"3"`
 
+	// DispatchMaxConcurrentTesting caps how many Arrivals in WATCH_NAMESPACE may
+	// be Testing at once: every Arrival is one Job per pack, and a fleet rollout
+	// would otherwise start them all together. 0 uses the controller's default.
+	DispatchMaxConcurrentTesting int `envconfig:"DISPATCH_MAX_CONCURRENT_TESTING" default:"2"`
+	// DispatchPeerRolloutGate defers an Arrival's dispatch while another
+	// Deployment in the namespace is mid-rollout: a pack that probes a peer
+	// would then fail for a reason that is not the service under test.
+	DispatchPeerRolloutGate bool `envconfig:"DISPATCH_PEER_ROLLOUT_GATE" default:"true"`
+	// DispatchMaxDeferralMinutes bounds how long a gate may hold an Arrival in
+	// Pending.
+	// proven-by: TestDispatchGate_StopsDeferringAfterMaxDeferral
+	DispatchMaxDeferralMinutes int `envconfig:"DISPATCH_MAX_DEFERRAL_MINUTES" default:"10"`
+
 	// Per-Job resources, JSON-encoded corev1.ResourceRequirements.
 	// {requests:{cpu,memory},limits:{cpu,memory}}.
 	DispatchResourcesJSON string `envconfig:"DISPATCH_RESOURCES_JSON" default:"{}"`

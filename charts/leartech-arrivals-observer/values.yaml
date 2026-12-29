@@ -230,6 +230,14 @@ services: {}
 dispatch:
   timeoutMinutes: 30
   pollIntervalSeconds: 30
+  # How many Arrivals in one namespace may be Testing at once. Each Arrival is
+  # one Job per pack; a fleet rollout without a cap starts them all together.
+  maxConcurrentTesting: 2
+  # Defer a dispatch while another Deployment in the namespace is mid-rollout:
+  # a pack that probes a peer would fail for a reason that is not its own.
+  peerRolloutGate: true
+  # Bound on how long that gate may hold an Arrival in Pending.
+  maxDeferralMinutes: 10
   # Container image used by the dispatched K8s Job to run a test pack
   # against the arrival's stagingUrl. Default `playwright-runner` ships
   # Playwright + Chromium + gcloud + python + bash + npm — universal
