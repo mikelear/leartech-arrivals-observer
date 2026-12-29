@@ -1,0 +1,55 @@
+{{/*
+The SAME permissions, in the WATCH namespace, when it is not the release's own.
+
+On the build cluster the observer runs in jx-staging AND watches jx-staging, so one Role
+in the release namespace covered both and the gap was invisible. On a customer the
+observer runs in a platform world (ship-proven) and watches the customer's app namespace
+(`staging`): the ReplicaSet informer lists there, the watcher creates Arrivals there, and
+the controller creates its pack Jobs there. A Role in ship-proven grants none of that, so
+without this the observer would start, list nothing, and report every Arrival Skipped —
+a quiet failure that names no permission.
+
+Rendered only when watchNamespace differs from the release namespace, so the build
+cluster's install is unchanged.
+*/}}
+{{- if and .Values.watchNamespace (ne .Values.watchNamespace .Release.Namespace) }}
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: {{ include "leartech.fullname" . }}-watch
+  namespace: {{ .Values.watchNamespace }}
+  labels:
+    {{- include "leartech.labels" . | nindent 4 }}
+rules:
+- apiGroups: ["apps"]
+  resources: ["replicasets"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["apps"]
+  resources: ["deployments"]
+  verbs: ["get", "list", "watch"]
+- apiGroups: ["qa.leartech.com"]
+  resources: ["arrivals"]
+  verbs: ["get", "list", "watch", "create", "update", "patch"]
+- apiGroups: ["qa.leartech.com"]
+  resources: ["arrivals/status"]
+  verbs: ["get", "update", "patch"]
+- apiGroups: ["batch"]
+  resources: ["jobs"]
+  verbs: ["get", "list", "watch", "create", "delete", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: {{ include "leartech.fullname" . }}-watch
+  namespace: {{ .Values.watchNamespace }}
+  labels:
+    {{- include "leartech.labels" . | nindent 4 }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: {{ include "leartech.fullname" . }}-watch
+subjects:
+- kind: ServiceAccount
+  name: {{ include "leartech.serviceAccountName" . }}
+  namespace: {{ .Release.Namespace }}
+{{- end }}

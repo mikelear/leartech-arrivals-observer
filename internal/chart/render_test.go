@@ -524,3 +524,22 @@ func TestChart_ConfigMap_WatchNamespaceComesFromTheValue(t *testing.T) {
 	def := mustNested(t, defaults[0], "data")
 	assert.Equal(t, "jx-staging", def["WATCH_NAMESPACE"], "the build cluster's namespace stays the default")
 }
+
+// When the watch namespace is not the release's own, the observer needs the same
+// permissions THERE: the ReplicaSet informer lists in it and the watcher creates Arrivals
+// and Jobs in it. A Role in the release namespace grants none of that, and without it the
+// observer starts, lists nothing, and reports every Arrival Skipped.
+//
+// proven-by: TestChart_RBACIsRenderedInTheWatchNamespace
+func TestChart_RBACIsRenderedInTheWatchNamespace(t *testing.T) {
+	files := renderChart(t, map[string]any{"watchNamespace": "staging"})
+	body, ok := files["templates/rbac-watch-namespace.yaml"]
+	require.True(t, ok, "the chart must render permissions in the watch namespace when it differs from the release's")
+
+	docs := parseYAMLDocs(t, body)
+	require.Len(t, docs, 2, "a Role and its RoleBinding")
+	for _, d := range docs {
+		md := mustNested(t, d, "metadata")
+		assert.Equal(t, "staging", md["namespace"])
+	}
+}
