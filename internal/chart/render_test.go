@@ -588,3 +588,19 @@ func TestChart_Schema_ClusterAcceptsACustomerSlug(t *testing.T) {
 	assert.Equal(t, "string", c.Type)
 	assert.Empty(t, c.Enum, "config.cluster must not be an enum: a cluster's name is not a choice of two")
 }
+
+// `externalSecrets` is a MAP on the build cluster (gcp/azure toggles) and a BOOLEAN in
+// config/features.yaml, whose top-level keys are merged into every chart's values. A cluster
+// that carries features.yaml into this chart made .Values.externalSecrets `true` and the
+// tekton-git template's field access failed the render:
+//
+//	can't evaluate field gcp in type interface {}
+//
+// measured on customer17's qa world on 2026-12-29 — the Application rendered an error and the
+// observer never deployed. The template reads it only when it IS a map.
+//
+// proven-by: TestChart_ExternalSecretsBooleanDoesNotFailTheRender
+func TestChart_ExternalSecretsBooleanDoesNotFailTheRender(t *testing.T) {
+	files := renderChart(t, map[string]any{"externalSecrets": true, "config": map[string]any{"cluster": "customer17"}})
+	require.NotEmpty(t, files["templates/deployment.yaml"], "the chart renders with externalSecrets as a boolean")
+}
