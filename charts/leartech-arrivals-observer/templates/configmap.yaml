@@ -52,3 +52,6 @@ data:
   FORENSICS_MIN_BASELINE_SAMPLES: {{ .Values.forensics.minBaselineSamples | quote }}
   FORENSICS_ENABLE_ISSUE_CREATION: {{ .Values.forensics.enableIssueCreation | quote }}
   FORENSICS_ISSUE_REPO_OWNER: {{ .Values.forensics.issueRepoOwner | quote }}
+  FORENSICS_FORGE_API_URL: {{ .Values.forensics.forgeApiUrl | quote }}
+  FORENSICS_FORGE_API_TOKEN_SECRET_NAME: {{ .Values.forensics.forgeApiTokenSecret.name | quote }}
+  FORENSICS_FORGE_API_TOKEN_SECRET_KEY: {{ .Values.forensics.forgeApiTokenSecret.key | quote }}

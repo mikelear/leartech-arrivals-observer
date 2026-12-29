@@ -142,21 +142,23 @@ func run() error {
 	var forensicsDispatcher *forensics.Dispatcher
 	if cfg.ForensicsEnabled && cfg.ForensicsRunnerImage != "" {
 		forensicsDispatcher = forensics.New(forensics.Config{
-			JobTTLSecondsAfterFinished: cfg.JobTTLSecondsAfterFinished,
-			Enabled:                    cfg.ForensicsEnabled,
-			RunnerImage:                cfg.ForensicsRunnerImage,
-			TempoBaseURL:               cfg.ForensicsTempoBaseURL,
-			WindowMinutes:              cfg.ForensicsWindowMinutes,
-			GCSKeySecret:               cfg.DispatchGCSKeySecret,
-			ResultStoreBucket:          cfg.DispatchResultStoreBucket,
-			ClusterID:                  cfg.ClusterID,
-			ForensicsPathTemplate:      cfg.PathsForensicsTemplate,
-			LatencyRatio:               cfg.ForensicsLatencyRatio,
-			ErrorRateDelta:             cfg.ForensicsErrorRateDelta,
-			ContextTimeoutMinutes:      cfg.ForensicsContextTimeoutMinutes,
-			MinBaselineSamples:         cfg.ForensicsMinBaselineSamples,
-			EnableIssueCreation:        cfg.ForensicsEnableIssueCreation,
-			IssueRepoOwner:             cfg.ForensicsIssueRepoOwner,
+			Enabled:                 cfg.ForensicsEnabled,
+			RunnerImage:             cfg.ForensicsRunnerImage,
+			TempoBaseURL:            cfg.ForensicsTempoBaseURL,
+			WindowMinutes:           cfg.ForensicsWindowMinutes,
+			GCSKeySecret:            cfg.DispatchGCSKeySecret,
+			ResultStoreBucket:       cfg.DispatchResultStoreBucket,
+			ClusterID:               cfg.ClusterID,
+			ForensicsPathTemplate:   cfg.PathsForensicsTemplate,
+			LatencyRatio:            cfg.ForensicsLatencyRatio,
+			ErrorRateDelta:          cfg.ForensicsErrorRateDelta,
+			ContextTimeoutMinutes:   cfg.ForensicsContextTimeoutMinutes,
+			MinBaselineSamples:      cfg.ForensicsMinBaselineSamples,
+			EnableIssueCreation:     cfg.ForensicsEnableIssueCreation,
+			IssueRepoOwner:          cfg.ForensicsIssueRepoOwner,
+			ForgeAPIURL:             cfg.ForensicsForgeAPIURL,
+			ForgeAPITokenSecretName: cfg.ForensicsForgeAPITokenSecretName,
+			ForgeAPITokenSecretKey:  cfg.ForensicsForgeAPITokenSecretKey,
 		}, kubeClient)
 		log.Info().Str("image", cfg.ForensicsRunnerImage).Msg("forensics dispatcher enabled")
 	} else {

@@ -155,6 +155,16 @@ type Config struct {
 	// false — flip per-cluster via chart values after smoke-test.
 	ForensicsEnableIssueCreation bool   `envconfig:"FORENSICS_ENABLE_ISSUE_CREATION" default:"false"`
 	ForensicsIssueRepoOwner      string `envconfig:"FORENSICS_ISSUE_REPO_OWNER" default:"mikelear"`
+	// ForensicsForgeAPIURL is leartech-forge-api's base, passed to the runner as
+	// FORGE_API_URL. Set on a cluster whose repos live on its forge: the runner
+	// then writes the Issue through forge-api instead of api.github.com. Empty
+	// keeps the historical direct-GitHub path.
+	ForensicsForgeAPIURL string `envconfig:"FORENSICS_FORGE_API_URL" default:""`
+	// ForensicsForgeAPITokenSecret{Name,Key} is where the runner's FORGE_API_TOKEN
+	// comes from. Empty name = no token env, and the runner soft-disables the
+	// forge-api path rather than calling it unauthenticated.
+	ForensicsForgeAPITokenSecretName string `envconfig:"FORENSICS_FORGE_API_TOKEN_SECRET_NAME" default:""`
+	ForensicsForgeAPITokenSecretKey  string `envconfig:"FORENSICS_FORGE_API_TOKEN_SECRET_KEY" default:"token"`
 }
 
 // Load reads env and returns a populated Config.

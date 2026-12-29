@@ -347,9 +347,20 @@ forensics:
   # configs/leartech-arrivals-observer.yaml after smoke-validating on
   # staging. Pairs with #156's env wiring through forensics dispatcher.
   enableIssueCreation: false
-  # GitHub org for service-repo Issues. Runner side defaults to
-  # "mikelear" when this is unset; override only if forks live elsewhere.
+  # Owner (org) of the service repos the Issue goes on. Name it after the
+  # forge this cluster's repos live on: github.com/mikelear on the build
+  # cluster, the customer's own org on a customer.
   issueRepoOwner: mikelear
+  # leartech-forge-api's base. Empty = the runner writes the Issue straight to
+  # api.github.com (the build cluster's repos). Set it on a cluster whose repos
+  # are on that cluster's forge, so the Issue lands on the repo that broke.
+  forgeApiUrl: ""
+  # Secret + key carrying the bearer the runner calls forge-api with
+  # (FORGE_API_TOKEN). Empty name = no token env; the runner then soft-disables
+  # the forge-api path instead of calling it unauthenticated.
+  forgeApiTokenSecret:
+    name: ""
+    key: token
 
 
 # tekton-git ExternalSecret — synced from cluster secret backend so the
