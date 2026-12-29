@@ -53,6 +53,10 @@ crd:
 
 # Runtime config that ends up in the ConfigMap + mounted / env-injected.
 # Override per env via configs/<env>.yaml or preview helmfile set: block.
+# The namespace whose ReplicaSets this observer watches. A fact about the CLUSTER,
+# so it is a value: the build cluster's is jx-staging, a customer's is staging.
+watchNamespace: jx-staging
+
 config:
   cluster: ""  # "gcp" | "az" — set from .Values.global or env-specific
   logLevel: info

@@ -8,6 +8,10 @@ data:
   # SERVICES_JSON — per-service dispatch config. The watcher parses this
   # at ReplicaSet events and embeds stagingUrl + testPacks into each
   # Arrival's spec. Empty map = no service is configured for dispatch.
+  # The namespace whose ReplicaSets are watched. A cluster fact, so it is a value:
+  # the build cluster's is jx-staging, a customer's is staging.
+  WATCH_NAMESPACE: {{ .Values.watchNamespace | quote }}
+
   SERVICES_JSON: {{ .Values.services | toJson | quote }}
 
   DISPATCH_TIMEOUT_MINUTES: {{ .Values.dispatch.timeoutMinutes | quote }}

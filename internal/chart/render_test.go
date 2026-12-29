@@ -507,3 +507,20 @@ func mapKeys(m map[string]any) []string {
 func fmtscanf(s string, ptr *int) (int, error) {
 	return fmt.Sscanf(s, "%d", ptr)
 }
+
+// The watch namespace is a fact about a cluster, not about the chart, so it is a
+// value the release sets: jx-staging on the build cluster, staging on a customer.
+// Rendered into the ConfigMap the pod reads its env from.
+//
+// proven-by: TestChart_ConfigMap_WatchNamespaceComesFromTheValue
+func TestChart_ConfigMap_WatchNamespaceComesFromTheValue(t *testing.T) {
+	files := renderChart(t, map[string]any{"watchNamespace": "staging"})
+	docs := parseYAMLDocs(t, files["templates/configmap.yaml"])
+	require.Len(t, docs, 1)
+	data := mustNested(t, docs[0], "data")
+	assert.Equal(t, "staging", data["WATCH_NAMESPACE"])
+
+	defaults := parseYAMLDocs(t, renderChart(t, nil)["templates/configmap.yaml"])
+	def := mustNested(t, defaults[0], "data")
+	assert.Equal(t, "jx-staging", def["WATCH_NAMESPACE"], "the build cluster's namespace stays the default")
+}
