@@ -44,7 +44,7 @@
     "config": {
       "type": "object",
       "properties": {
-        "cluster": { "type": "string", "enum": ["", "gcp", "az"] },
+        "cluster": { "type": "string", "description": "CLUSTER_ID: this cluster's own name, not a choice of two. gcp and az are the build clusters'; a customer's is its slug (config/cluster.yaml customer), which is what the shipped release sets." },
         "logLevel": { "type": "string", "enum": ["trace", "debug", "info", "warn", "error"] },
         "logFormat": { "type": "string", "enum": ["", "json", "console"], "description": "LOG_FORMAT env — 'json' toggles the structured Loki-queryable logger; anything else is console output." }
       }

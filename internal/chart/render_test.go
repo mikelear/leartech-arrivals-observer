@@ -14,6 +14,7 @@ package chart
 import (
 	"encoding/json"
 	"fmt"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -558,4 +559,32 @@ func TestChart_DeploymentRollsWhenTheConfigChanges(t *testing.T) {
 	ann, _ := md["annotations"].(map[string]any)
 	_, ok := ann["checksum/config"]
 	require.True(t, ok, "the pod template must carry checksum/config so a ConfigMap change rolls the pod")
+}
+
+// CLUSTER_ID is this cluster's OWN name, not a choice of two. gcp and az are the build
+// clusters' names; a customer's is its slug (customer17). The schema allowed only
+// "", "gcp", "az", so the qa world's overlay — which sets config.cluster from
+// config/cluster.yaml's `customer` — failed helm's schema validation on every customer
+// cluster: the Application rendered an error and the observer never deployed there.
+//
+// proven-by: TestChart_Schema_ClusterAcceptsACustomerSlug
+func TestChart_Schema_ClusterAcceptsACustomerSlug(t *testing.T) {
+	raw, err := os.ReadFile(filepath.Join(chartRelPath, "values.schema.json"))
+	require.NoError(t, err)
+	var schema struct {
+		Properties struct {
+			Config struct {
+				Properties struct {
+					Cluster struct {
+						Type string   `json:"type"`
+						Enum []string `json:"enum"`
+					} `json:"cluster"`
+				} `json:"properties"`
+			} `json:"config"`
+		} `json:"properties"`
+	}
+	require.NoError(t, json.Unmarshal(raw, &schema))
+	c := schema.Properties.Config.Properties.Cluster
+	assert.Equal(t, "string", c.Type)
+	assert.Empty(t, c.Enum, "config.cluster must not be an enum: a cluster's name is not a choice of two")
 }
