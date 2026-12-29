@@ -196,12 +196,15 @@ func run() error {
 			go w.Run(leaderCtx)
 
 			ctrl, err := controller.New(leaderCtx, controller.Config{
-				Namespace:      cfg.WatchNamespace,
-				KubeConfigPath: cfg.KubeConfigPath,
-				PollInterval:   cfg.DispatchPollInterval(),
-				Timeout:        cfg.DispatchTimeout(),
-				Dispatcher:     dispatcher,
-				Forensics:      forensicsDispatcher,
+				Namespace:            cfg.WatchNamespace,
+				KubeConfigPath:       cfg.KubeConfigPath,
+				PollInterval:         cfg.DispatchPollInterval(),
+				Timeout:              cfg.DispatchTimeout(),
+				Dispatcher:           dispatcher,
+				Forensics:            forensicsDispatcher,
+				MaxConcurrentTesting: cfg.DispatchMaxConcurrentTesting,
+				PeerRolloutGate:      cfg.DispatchPeerRolloutGate,
+				MaxDeferral:          time.Duration(cfg.DispatchMaxDeferralMinutes) * time.Minute,
 			})
 			if err != nil {
 				log.Error().Err(err).Msg("init controller (as leader)")
