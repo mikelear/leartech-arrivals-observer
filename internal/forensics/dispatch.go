@@ -71,6 +71,14 @@ type Config struct {
 	// IssueRepoOwner is the GitHub org for service-repo Issues. Defaults
 	// to "mikelear" on the runner side when unset.
 	IssueRepoOwner string
+
+	// ForgeAPIURL, when set, is leartech-forge-api's base: the runner's Issue
+	// then lands on the repo on THIS cluster's forge instead of github.com.
+	// ForgeAPITokenSecretName is the Secret the bearer comes from; empty leaves
+	// the token env off.
+	ForgeAPIURL             string
+	ForgeAPITokenSecretName string
+	ForgeAPITokenSecretKey  string
 }
 
 // Args bundles the per-Arrival fields needed to render a forensics Job.
@@ -217,6 +225,9 @@ func (d *Dispatcher) buildJob(args Args, jobName string) *batchv1.Job {
 		// until validated end-to-end on staging; then flip per-cluster.
 		{Name: "ENABLE_ISSUE_CREATION", Value: fmt.Sprintf("%t", d.cfg.EnableIssueCreation)},
 		{Name: "ISSUE_REPO_OWNER", Value: d.cfg.IssueRepoOwner},
+		// The forge the Issue is written to. FORGE_API_URL empty keeps the
+		// direct-GitHub path (the build cluster's repos live on github.com).
+		{Name: "FORGE_API_URL", Value: d.cfg.ForgeAPIURL},
 		// GITHUB_TOKEN from tekton-git secret — the same secret the
 		// dispatch test-runner uses for private repo clones. Optional:
 		// if missing the runner logs a warning and skips issue
@@ -228,6 +239,18 @@ func (d *Dispatcher) buildJob(args Args, jobName string) *batchv1.Job {
 				Optional:             ptrBool(true),
 			},
 		}},
+	}
+	if d.cfg.ForgeAPITokenSecretName != "" {
+		envVars = append(envVars, corev1.EnvVar{
+			Name: "FORGE_API_TOKEN",
+			ValueFrom: &corev1.EnvVarSource{
+				SecretKeyRef: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: d.cfg.ForgeAPITokenSecretName},
+					Key:                  d.cfg.ForgeAPITokenSecretKey,
+					Optional:             ptrBool(true),
+				},
+			},
+		})
 	}
 
 	return &batchv1.Job{

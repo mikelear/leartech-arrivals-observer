@@ -136,3 +136,53 @@ func TestBuildJob_IssueCreationDefaultFalse(t *testing.T) {
 	}
 	t.Error("ENABLE_ISSUE_CREATION env not present")
 }
+
+// On a customer the Issue has to land on that cluster's forge, so the forensics Job
+// carries forge-api's base and the Secret holding its bearer.
+//
+// proven-by: TestBuildJob_ForgeAPIEnvIsWiredToTheJob
+func TestBuildJob_ForgeAPIEnvIsWiredToTheJob(t *testing.T) {
+	d := &Dispatcher{cfg: Config{
+		Enabled:                 true,
+		RunnerImage:             "x:1",
+		ForgeAPIURL:             "http://leartech-forge-api.ship-proven.svc:8080",
+		ForgeAPITokenSecretName: "forge-api-caller",
+		ForgeAPITokenSecretKey:  "token",
+	}}
+	job := d.buildJob(Args{ArrivalName: "n", ArrivalNamespace: "ns"}, "j")
+	env := job.Spec.Template.Spec.Containers[0].Env
+	var url, tok string
+	tokFromSecret := false
+	for _, e := range env {
+		switch e.Name {
+		case "FORGE_API_URL":
+			url = e.Value
+		case "FORGE_API_TOKEN":
+			tok = e.Value
+			if e.ValueFrom != nil && e.ValueFrom.SecretKeyRef != nil {
+				tokFromSecret = e.ValueFrom.SecretKeyRef.Name == "forge-api-caller" &&
+					e.ValueFrom.SecretKeyRef.Key == "token"
+			}
+		}
+	}
+	if url != "http://leartech-forge-api.ship-proven.svc:8080" {
+		t.Errorf("FORGE_API_URL = %q", url)
+	}
+	if tok != "" || !tokFromSecret {
+		t.Errorf("FORGE_API_TOKEN must come from the Secret, not a literal (literal=%q, secretRef=%v)", tok, tokFromSecret)
+	}
+}
+
+// With no forge-api configured the build cluster's Job carries no token env at all, so
+// nothing can reach a forge it was not given.
+//
+// proven-by: TestBuildJob_NoForgeAPITokenWhenNoSecretIsNamed
+func TestBuildJob_NoForgeAPITokenWhenNoSecretIsNamed(t *testing.T) {
+	d := &Dispatcher{cfg: Config{Enabled: true, RunnerImage: "x:1"}}
+	job := d.buildJob(Args{ArrivalName: "n", ArrivalNamespace: "ns"}, "j")
+	for _, e := range job.Spec.Template.Spec.Containers[0].Env {
+		if e.Name == "FORGE_API_TOKEN" {
+			t.Fatalf("FORGE_API_TOKEN present with no secret named: %+v", e)
+		}
+	}
+}
