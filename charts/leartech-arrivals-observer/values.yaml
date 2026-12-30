@@ -380,6 +380,15 @@ forensics:
   forgeApiTokenSecret:
     name: ""
     key: token
+  # The s2s client the runner mints its forge-api bearer with — forge-api verifies a
+  # Hydra JWT, so a cluster hands the runner a client rather than a static token. The
+  # secret is read in the WATCH namespace.
+  auth:
+    ssoServerUrl: ""
+    clientId: ""
+    clientSecret:
+      name: ""
+      key: client-secret
 
 
 # tekton-git ExternalSecret — synced from cluster secret backend so the
