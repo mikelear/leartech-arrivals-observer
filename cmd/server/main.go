@@ -159,6 +159,10 @@ func run() error {
 			ForgeAPIURL:             cfg.ForensicsForgeAPIURL,
 			ForgeAPITokenSecretName: cfg.ForensicsForgeAPITokenSecretName,
 			ForgeAPITokenSecretKey:  cfg.ForensicsForgeAPITokenSecretKey,
+			AuthServerURL:           cfg.ForensicsAuthServerURL,
+			AuthClientID:            cfg.ForensicsAuthClientID,
+			AuthClientSecretName:    cfg.ForensicsAuthClientSecretName,
+			AuthClientSecretKey:     cfg.ForensicsAuthClientSecretKey,
 		}, kubeClient)
 		log.Info().Str("image", cfg.ForensicsRunnerImage).Msg("forensics dispatcher enabled")
 	} else {

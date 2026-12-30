@@ -178,6 +178,14 @@ type Config struct {
 	// forge-api path rather than calling it unauthenticated.
 	ForensicsForgeAPITokenSecretName string `envconfig:"FORENSICS_FORGE_API_TOKEN_SECRET_NAME" default:""`
 	ForensicsForgeAPITokenSecretKey  string `envconfig:"FORENSICS_FORGE_API_TOKEN_SECRET_KEY" default:"token"`
+	// ForensicsAuth* is the s2s client the runner MINTS its forge-api bearer with
+	// (forge-api verifies a Hydra JWT, so a static token is not an option). The
+	// server URL and client id are plain values; the secret is a Secret in the
+	// watch namespace.
+	ForensicsAuthServerURL        string `envconfig:"FORENSICS_AUTH_SERVER_URL" default:""`
+	ForensicsAuthClientID         string `envconfig:"FORENSICS_AUTH_CLIENT_ID" default:""`
+	ForensicsAuthClientSecretName string `envconfig:"FORENSICS_AUTH_CLIENT_SECRET_NAME" default:""`
+	ForensicsAuthClientSecretKey  string `envconfig:"FORENSICS_AUTH_CLIENT_SECRET_KEY" default:"client-secret"`
 }
 
 // Load reads env and returns a populated Config.

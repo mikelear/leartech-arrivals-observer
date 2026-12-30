@@ -62,3 +62,7 @@ data:
   FORENSICS_FORGE_API_URL: {{ .Values.forensics.forgeApiUrl | quote }}
   FORENSICS_FORGE_API_TOKEN_SECRET_NAME: {{ .Values.forensics.forgeApiTokenSecret.name | quote }}
   FORENSICS_FORGE_API_TOKEN_SECRET_KEY: {{ .Values.forensics.forgeApiTokenSecret.key | quote }}
+  FORENSICS_AUTH_SERVER_URL: {{ .Values.forensics.auth.ssoServerUrl | quote }}
+  FORENSICS_AUTH_CLIENT_ID: {{ .Values.forensics.auth.clientId | quote }}
+  FORENSICS_AUTH_CLIENT_SECRET_NAME: {{ .Values.forensics.auth.clientSecret.name | quote }}
+  FORENSICS_AUTH_CLIENT_SECRET_KEY: {{ .Values.forensics.auth.clientSecret.key | quote }}

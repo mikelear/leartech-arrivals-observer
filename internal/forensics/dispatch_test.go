@@ -186,3 +186,42 @@ func TestBuildJob_NoForgeAPITokenWhenNoSecretIsNamed(t *testing.T) {
 		}
 	}
 }
+
+// forge-api verifies a HYDRA JWT, so a cluster hands the runner its s2s client (server
+// URL + client id as values, the secret as a SecretKeyRef in the Arrival's namespace)
+// rather than a static token. The Job carries them as LEARTECH_AUTH_*.
+//
+// proven-by: TestBuildJob_ForensicsAuthClientEnvIsWired
+func TestBuildJob_ForensicsAuthClientEnvIsWired(t *testing.T) {
+	d := &Dispatcher{cfg: Config{
+		Enabled:              true,
+		RunnerImage:          "x:1",
+		AuthServerURL:        "https://hydra-sp-infra.example.test",
+		AuthClientID:         "leartech-forensics-runner-internal-services",
+		AuthClientSecretName: "leartech-forensics-runner-internal-services",
+		AuthClientSecretKey:  "client-secret",
+	}}
+	job := d.buildJob(Args{ArrivalName: "n", ArrivalNamespace: "staging"}, "j")
+	env := job.Spec.Template.Spec.Containers[0].Env
+	var url, id string
+	secretRef := false
+	for _, e := range env {
+		switch e.Name {
+		case "LEARTECH_AUTH_SERVER_URL":
+			url = e.Value
+		case "LEARTECH_AUTH_CLIENT_ID":
+			id = e.Value
+		case "LEARTECH_AUTH_CLIENT_SECRET":
+			if e.ValueFrom != nil && e.ValueFrom.SecretKeyRef != nil {
+				secretRef = e.ValueFrom.SecretKeyRef.Name == "leartech-forensics-runner-internal-services" &&
+					e.ValueFrom.SecretKeyRef.Key == "client-secret"
+			}
+		}
+	}
+	if url == "" || id == "" {
+		t.Errorf("auth server url / client id not wired: url=%q id=%q", url, id)
+	}
+	if !secretRef {
+		t.Error("LEARTECH_AUTH_CLIENT_SECRET must come from the named Secret, not a literal")
+	}
+}

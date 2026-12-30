@@ -79,6 +79,14 @@ type Config struct {
 	ForgeAPIURL             string
 	ForgeAPITokenSecretName string
 	ForgeAPITokenSecretKey  string
+
+	// AuthServerURL / AuthClientID / AuthClientSecretName are the s2s client the runner
+	// mints its forge-api bearer with. Server URL + client id are plain values; the secret
+	// is a SecretKeyRef in the Arrival's namespace.
+	AuthServerURL        string
+	AuthClientID         string
+	AuthClientSecretName string
+	AuthClientSecretKey  string
 }
 
 // Args bundles the per-Arrival fields needed to render a forensics Job.
@@ -228,6 +236,10 @@ func (d *Dispatcher) buildJob(args Args, jobName string) *batchv1.Job {
 		// The forge the Issue is written to. FORGE_API_URL empty keeps the
 		// direct-GitHub path (the build cluster's repos live on github.com).
 		{Name: "FORGE_API_URL", Value: d.cfg.ForgeAPIURL},
+		// The Hydra the runner mints its forge-api bearer from (see forgetoken.go in the
+		// runner): forge-api verifies a JWT, so the client is what a cluster hands it.
+		{Name: "LEARTECH_AUTH_SERVER_URL", Value: d.cfg.AuthServerURL},
+		{Name: "LEARTECH_AUTH_CLIENT_ID", Value: d.cfg.AuthClientID},
 		// GITHUB_TOKEN from tekton-git secret — the same secret the
 		// dispatch test-runner uses for private repo clones. Optional:
 		// if missing the runner logs a warning and skips issue
@@ -239,6 +251,18 @@ func (d *Dispatcher) buildJob(args Args, jobName string) *batchv1.Job {
 				Optional:             ptrBool(true),
 			},
 		}},
+	}
+	if d.cfg.AuthClientSecretName != "" {
+		envVars = append(envVars, corev1.EnvVar{
+			Name: "LEARTECH_AUTH_CLIENT_SECRET",
+			ValueFrom: &corev1.EnvVarSource{
+				SecretKeyRef: &corev1.SecretKeySelector{
+					LocalObjectReference: corev1.LocalObjectReference{Name: d.cfg.AuthClientSecretName},
+					Key:                  d.cfg.AuthClientSecretKey,
+					Optional:             ptrBool(true),
+				},
+			},
+		})
 	}
 	if d.cfg.ForgeAPITokenSecretName != "" {
 		envVars = append(envVars, corev1.EnvVar{
