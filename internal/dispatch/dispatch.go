@@ -58,6 +58,12 @@ type Config struct {
 	ActiveDeadlineSeconds      int64
 	JobTTLSecondsAfterFinished int32
 
+	// RunnerServiceAccount is the KSA every dispatched pack Job runs as. On a customer
+	// that KSA is Workload-Identity bound to the GSA that may write this project's own
+	// test-artifacts bucket — which is how the results upload without a key file. Empty
+	// leaves the pod on the namespace's default SA.
+	RunnerServiceAccount string
+
 	// Repo discovery
 	RepoHost             string
 	RepoOrg              string
@@ -498,7 +504,8 @@ func (d *Dispatcher) buildJob(args Args, t Test, jobName string) (*batchv1.Job, 
 					},
 				},
 				Spec: corev1.PodSpec{
-					RestartPolicy: corev1.RestartPolicyNever,
+					RestartPolicy:      corev1.RestartPolicyNever,
+					ServiceAccountName: d.cfg.RunnerServiceAccount,
 					Volumes: []corev1.Volume{{
 						Name: "gcs-key",
 						VolumeSource: corev1.VolumeSource{

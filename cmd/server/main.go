@@ -119,6 +119,7 @@ func run() error {
 			ClusterID:                  cfg.ClusterID,
 			ActiveDeadlineSeconds:      int64(cfg.DispatchTimeout().Seconds()),
 			JobTTLSecondsAfterFinished: cfg.JobTTLSecondsAfterFinished,
+			RunnerServiceAccount:       cfg.DispatchRunnerServiceAccount,
 			RepoHost:                   cfg.DispatchRepoHost,
 			RepoOrg:                    cfg.DispatchRepoOrg,
 			RefFallbackTemplates:       strings.Split(cfg.DispatchRefFallbacksRaw, "|"),

@@ -99,11 +99,15 @@ type Config struct {
 	//
 	// 24h by default: long enough to read a failed run's logs the next
 	// morning, short enough that the count stays in double figures.
-	JobTTLSecondsAfterFinished  int32  `envconfig:"JOB_TTL_SECONDS_AFTER_FINISHED" default:"86400"`
-	DispatchPollIntervalSeconds int    `envconfig:"DISPATCH_POLL_INTERVAL_SECONDS" default:"30"`
-	DispatchRunnerImage         string `envconfig:"DISPATCH_RUNNER_IMAGE"`
-	DispatchResultStoreBucket   string `envconfig:"DISPATCH_RESULT_STORE_BUCKET"`
-	DispatchGCSKeySecret        string `envconfig:"DISPATCH_GCS_KEY_SECRET" default:"test-artifacts-gcs-key"`
+	JobTTLSecondsAfterFinished  int32 `envconfig:"JOB_TTL_SECONDS_AFTER_FINISHED" default:"86400"`
+	DispatchPollIntervalSeconds int   `envconfig:"DISPATCH_POLL_INTERVAL_SECONDS" default:"30"`
+	// DispatchRunnerServiceAccount is the KSA the dispatched pack Jobs run as (a Workload
+	// Identity binding lives on that KSA on a customer). Empty = the namespace default.
+	DispatchRunnerServiceAccount string `envconfig:"DISPATCH_RUNNER_SERVICE_ACCOUNT" default:""`
+
+	DispatchRunnerImage       string `envconfig:"DISPATCH_RUNNER_IMAGE"`
+	DispatchResultStoreBucket string `envconfig:"DISPATCH_RESULT_STORE_BUCKET"`
+	DispatchGCSKeySecret      string `envconfig:"DISPATCH_GCS_KEY_SECRET" default:"test-artifacts-gcs-key"`
 
 	// Repo discovery for the runner clone step.
 	DispatchRepoHost string `envconfig:"DISPATCH_REPO_HOST" default:"github.com"`

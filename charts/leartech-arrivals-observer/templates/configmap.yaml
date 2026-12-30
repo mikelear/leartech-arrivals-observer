@@ -15,6 +15,7 @@ data:
   SERVICES_JSON: {{ .Values.services | toJson | quote }}
 
   DISPATCH_TIMEOUT_MINUTES: {{ .Values.dispatch.timeoutMinutes | quote }}
+  DISPATCH_RUNNER_SERVICE_ACCOUNT: {{ .Values.dispatch.runnerServiceAccount | quote }}
   DISPATCH_MAX_CONCURRENT_TESTING: {{ .Values.dispatch.maxConcurrentTesting | quote }}
   DISPATCH_PEER_ROLLOUT_GATE: {{ .Values.dispatch.peerRolloutGate | quote }}
   DISPATCH_MAX_DEFERRAL_MINUTES: {{ .Values.dispatch.maxDeferralMinutes | quote }}

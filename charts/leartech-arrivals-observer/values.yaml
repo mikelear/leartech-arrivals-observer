@@ -241,6 +241,10 @@ services: {}
 dispatch:
   timeoutMinutes: 30
   pollIntervalSeconds: 30
+  # The KSA each dispatched pack Job runs as. On a customer this is Workload-Identity bound
+  # to the GSA that may write THIS project's test-artifacts bucket — which is how the results
+  # upload without a service-account key file. Empty = the namespace default SA.
+  runnerServiceAccount: ""
   # How many Arrivals in one namespace may be Testing at once. Each Arrival is
   # one Job per pack; a fleet rollout without a cap starts them all together.
   maxConcurrentTesting: 2
