@@ -76,3 +76,19 @@ func TestRunnerScript_RunsAPackWhoseRunShIsNotExecutable(t *testing.T) {
 		t.Error("the runner must ask whether run.sh exists")
 	}
 }
+
+// A pack Job runs as the KSA the observer names, so on a customer that KSA is the one
+// Workload-Identity bound to the GSA that writes this project's own test-artifacts
+// bucket. Without it the Job runs as the namespace default, which no binding names.
+//
+// proven-by: TestBuildJob_RunnerRunsAsTheConfiguredServiceAccount
+func TestBuildJob_RunnerRunsAsTheConfiguredServiceAccount(t *testing.T) {
+	d := &Dispatcher{cfg: Config{RunnerImage: "x:1", RunnerServiceAccount: "leartech-arrivals-observer"}}
+	job, err := d.buildJob(Args{Namespace: "staging", Service: "demo-board"}, Test{PackName: "end2end", PackType: "end2end"}, "j")
+	if err != nil {
+		t.Fatalf("buildJob: %v", err)
+	}
+	if got := job.Spec.Template.Spec.ServiceAccountName; got != "leartech-arrivals-observer" {
+		t.Errorf("pack Job ServiceAccountName = %q", got)
+	}
+}
