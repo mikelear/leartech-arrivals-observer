@@ -46,6 +46,12 @@ rules:
 - apiGroups: ["coordination.k8s.io"]
   resources: ["leases"]
   verbs: ["get", "create", "update"]
+# pods: the observer reads a pack pod's terminated reason to explain a failed Job. Measured on
+# customer17 (2026-12-30), without this the reason reads `pods is forbidden`: the Arrival says
+# Failed and nothing says why.
+- apiGroups: [""]
+  resources: ["pods"]
+  verbs: ["get", "list"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding
@@ -59,7 +65,18 @@ roleRef:
   kind: Role
   name: {{ include "leartech.fullname" . }}-watch
 subjects:
+# THE OBSERVER'S OWN POD (in the release namespace).
 - kind: ServiceAccount
   name: {{ include "leartech.serviceAccountName" . }}
   namespace: {{ .Release.Namespace }}
+# AND THE SERVICE ACCOUNT THE DISPATCHED JOBS RUN AS — the same name, created in the WATCH
+# namespace by serviceaccount-watch.yaml. This is the identity the FORENSICS runner runs as, and
+# it reads the Arrival it patches (and the pack pods it explains). Measured on customer17,
+# 2026-12-30: the forensics Job failed at its first call —
+#   arrivals.qa.leartech.com "demo-board-0-1-4-staging" is forbidden:
+#   User "system:serviceaccount:staging:leartech-arrivals-observer" cannot get resource "arrivals"
+# because this binding named only the release namespace's ServiceAccount.
+- kind: ServiceAccount
+  name: {{ include "leartech.serviceAccountName" . }}
+  namespace: {{ .Values.watchNamespace }}
 {{- end }}
