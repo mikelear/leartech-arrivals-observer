@@ -623,3 +623,36 @@ func TestChart_WatchNamespaceRBACGrantsTheLeaderLease(t *testing.T) {
 	assert.Contains(t, body, "coordination.k8s.io", "the watch-namespace Role must grant the leader Lease")
 	assert.Contains(t, body, "leases")
 }
+
+// The dispatcher runs the forensics Job (and the pack Jobs) as the ServiceAccount in the
+// WATCH namespace. That ServiceAccount is a different object from the release namespace's,
+// so the watch-namespace RoleBinding has to bind BOTH — measured on customer17: the forensics
+// runner's first call failed with
+//
+//	arrivals.qa.leartech.com "demo-board-0-1-4-staging" is forbidden:
+//	User "system:serviceaccount:staging:leartech-arrivals-observer" cannot get resource "arrivals"
+//
+// because the binding named only the release namespace's ServiceAccount.
+//
+// proven-by: TestChart_WatchNamespaceRoleBindingBindsTheJobsServiceAccount
+func TestChart_WatchNamespaceRoleBindingBindsTheJobsServiceAccount(t *testing.T) {
+	files := renderChart(t, map[string]any{"watchNamespace": "staging"})
+	body, ok := files["templates/rbac-watch-namespace.yaml"]
+	require.True(t, ok)
+	docs := parseYAMLDocs(t, body)
+	require.Len(t, docs, 2)
+	subjects, ok := docs[1]["subjects"].([]any)
+	require.True(t, ok)
+
+	var namespaces []string
+	for _, s := range subjects {
+		m, ok := s.(map[string]any)
+		if !ok {
+			continue
+		}
+		if ns, ok := m["namespace"].(string); ok {
+			namespaces = append(namespaces, ns)
+		}
+	}
+	assert.Contains(t, namespaces, "staging", "the bind must name the watch-namespace ServiceAccount the Jobs run as")
+}
