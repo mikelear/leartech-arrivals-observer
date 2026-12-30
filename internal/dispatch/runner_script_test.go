@@ -61,3 +61,18 @@ func TestRunnerScript_LogJsonHelperStampsFullFieldSet(t *testing.T) {
 		}
 	}
 }
+
+// A PACK'S run.sh IS RUN WITH bash, so it does NOT need the executable bit — and a repository
+// scaffolded through a forge API has every file at mode 100644: measured on customer17's
+// demo-board and demo-rates on 2026-12-30, both `::FATAL no executable run.sh in end2end` while
+// the template's own copies are 100755. The check asks for existence.
+//
+// proven-by: TestRunnerScript_RunsAPackWhoseRunShIsNotExecutable
+func TestRunnerScript_RunsAPackWhoseRunShIsNotExecutable(t *testing.T) {
+	if strings.Contains(runnerScript, "[ -x run.sh ]") {
+		t.Error("the runner refuses a pack whose run.sh lacks the executable bit, though it runs it with bash")
+	}
+	if !strings.Contains(runnerScript, "[ -f run.sh ]") {
+		t.Error("the runner must ask whether run.sh exists")
+	}
+}

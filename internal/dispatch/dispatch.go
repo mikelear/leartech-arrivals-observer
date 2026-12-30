@@ -787,7 +787,11 @@ cd "$TEST_PACK"
 TEST_EXIT=0
 case "$TEST_PACK_TYPE" in
   end2end)
-    [ -x run.sh ] || { echo "::FATAL no executable run.sh in $TEST_PACK"; exit 1; }
+    # NOT -x: the script is run as "bash run.sh", so the executable bit is not needed — and a
+    # repo scaffolded through a forge API has every file at 100644 (measured: customer17's
+    # demo-board and demo-rates, 2026-12-30, both "::FATAL no executable run.sh in end2end" while
+    # the template's own copies are 100755). Existence is the question this needs to ask.
+    [ -f run.sh ] || { echo "::FATAL no run.sh in $TEST_PACK"; exit 1; }
     PREVIEW_URL="$STAGING_URL" bash run.sh || TEST_EXIT=$?
     ;;
   end2end-ui)
