@@ -36,6 +36,16 @@ rules:
 - apiGroups: ["batch"]
   resources: ["jobs"]
   verbs: ["get", "list", "watch", "create", "delete", "patch"]
+# THE LEADER LEASE LIVES HERE, NOT IN THE RELEASE NAMESPACE. cmd/server/main.go starts leader
+# election with Namespace: cfg.WatchNamespace, so on a customer the Lease is in `staging` while
+# the pod runs in `qa`. Measured on customer17, 2026-12-30, without this rule:
+#   leases.coordination.k8s.io "leartech-arrivals-observer-leader" is forbidden:
+#   User "system:serviceaccount:qa:leartech-arrivals-observer" cannot get resource "leases"
+#   in API group "coordination.k8s.io" in the namespace "staging"
+# The pod was healthy, served /health/ready 200, and recorded no Arrival.
+- apiGroups: ["coordination.k8s.io"]
+  resources: ["leases"]
+  verbs: ["get", "create", "update"]
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: RoleBinding

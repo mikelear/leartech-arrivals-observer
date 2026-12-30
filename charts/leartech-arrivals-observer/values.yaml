@@ -83,9 +83,16 @@ grafana:
 # Default endpoint resolves on both GCP and AZ clusters (same service name
 # in jx-observability). Set tracing.enabled=false to fully no-op the SDK
 # (sets OTEL_TRACES_DISABLED=1 in the container env).
+# OpenTelemetry traces. OFF with no endpoint by default: the endpoint names a Service in a
+# namespace, and a namespace is a fact about ONE cluster (the build cluster's Tempo is in
+# jx-observability; a customer's, when it runs observability, is in observability). A chart
+# default aimed at one cluster's namespace makes every other cluster's observer log
+#   traces export: Post "http://tempo.jx-observability:4318/v1/traces": no such host
+# every 5s, forever. A cluster that has Tempo sets both (the qa overlay sets them from
+# observability.enabled).
 tracing:
-  enabled: true
-  endpoint: tempo.jx-observability:4318
+  enabled: false
+  endpoint: ""
 
 # Postgres wiring — DB credentials come from ExternalSecret (ESO) referencing
 # the cluster's secret backend (GSM on GCP, AKV on Azure).

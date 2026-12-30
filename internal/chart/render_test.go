@@ -604,3 +604,22 @@ func TestChart_ExternalSecretsBooleanDoesNotFailTheRender(t *testing.T) {
 	files := renderChart(t, map[string]any{"externalSecrets": true, "config": map[string]any{"cluster": "customer17"}})
 	require.NotEmpty(t, files["templates/deployment.yaml"], "the chart renders with externalSecrets as a boolean")
 }
+
+// The leader Lease is in the WATCH namespace (main.go passes cfg.WatchNamespace to leader
+// election), not in the release's. Without leases in the watch-namespace Role the observer
+// starts, serves /health/ready 200, and can never become leader — so it records no Arrival:
+//
+//	leases.coordination.k8s.io "leartech-arrivals-observer-leader" is forbidden:
+//	User "system:serviceaccount:qa:leartech-arrivals-observer" cannot get resource "leases"
+//	in API group "coordination.k8s.io" in the namespace "staging"
+//
+// measured on customer17 on 2026-12-30, with the whole qa world deployed and watching nothing.
+//
+// proven-by: TestChart_WatchNamespaceRBACGrantsTheLeaderLease
+func TestChart_WatchNamespaceRBACGrantsTheLeaderLease(t *testing.T) {
+	files := renderChart(t, map[string]any{"watchNamespace": "staging"})
+	body, ok := files["templates/rbac-watch-namespace.yaml"]
+	require.True(t, ok)
+	assert.Contains(t, body, "coordination.k8s.io", "the watch-namespace Role must grant the leader Lease")
+	assert.Contains(t, body, "leases")
+}
