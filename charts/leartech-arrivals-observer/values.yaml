@@ -234,6 +234,28 @@ affinity: {}
 # templates/_env-personas.tpl).
 #
 # MERGED with the GitOps override: an entry here is live on every cluster.
+# The per-cluster services map. One entry per service the observer tests:
+#
+#   <service>:
+#     stagingUrl: https://<service>.<domain>
+#     testPacks:
+#       - { name: end2end, type: end2end }
+#       - { name: end2end-ui, type: end2end-ui }
+#       - { name: contract, type: contract, command: "bash contract/run.sh" }   # NEW
+#     env: []          # per-service env for the pack (corev1.EnvVar shape)
+#     resources: {}    # overrides the observer's global default
+#
+# A PACK MAY DECLARE WHAT IT RUNS. `command` (optional) REPLACES the built-in for
+# its type: it runs with `bash -c` from the pack's directory in the service
+# repo checkout, with STAGING_URL/PREVIEW_URL + the standard env in scope, and
+# must exit non-zero on failure. The two built-in types are just two default
+# commands — end2end: `bash run.sh`; end2end-ui: `npx playwright test`. `image`
+# (optional) replaces the runner image for that pack only.
+#
+# So a third pack type is a ROW here, not a case in the observer's Go: the
+# runner script has no switch on type at all — the controller resolves the
+# command (pack row > built-in by type) and the script runs what it is handed.
+# A type with neither is still a FAILED pack (::FATAL), never a silent pass.
 services: {}
 
 # Test dispatch tunables. timeoutMinutes is wall-clock per Arrival; once

@@ -94,10 +94,48 @@ type Config struct {
 // "explicit empty") override the service-level equivalents in
 // buildJob's precedence chain — see resolveResources + resolveEnv.
 type Test struct {
-	PackName  string // e.g. "end2end-ui"
-	PackType  string // e.g. "end2end-ui"
+	PackName string // e.g. "end2end-ui"
+	PackType string // e.g. "end2end-ui"
+	// Command, when set, REPLACES the built-in command for PackType. See
+	// PackCommand — this is what makes a pack type a row rather than a Go case.
+	Command string
+	// Image, when set, replaces the dispatch runner image for this pack only.
+	Image     string
 	Resources *corev1.ResourceRequirements
 	Env       []corev1.EnvVar
+}
+
+// packCommands are the BUILT-IN commands, one per pack TYPE that existed before a
+// pack could declare its own. They are deliberately the only place a type is named:
+// everything else reads Test.Command (which a pack row can set) or this map.
+//
+// proven-by: TestPackCommand_BuiltInsAndOverride
+var packCommands = map[string]string{
+	// NOT -x on run.sh: the script is run as "bash run.sh", so the executable bit
+	// is not needed — and a repo scaffolded through a forge API has every file at
+	// 100644 (measured: customer17's demo-board and demo-rates, 2026-12-30, both
+	// "::FATAL no executable run.sh in end2end" while the template's own copies are
+	// 100755). Existence is the question this needs to ask.
+	"end2end": `[ -f run.sh ] || { echo "::FATAL no run.sh in $TEST_PACK"; exit 1; }
+PREVIEW_URL="$STAGING_URL" bash run.sh`,
+	// Trace/screenshot/video are config-only in Playwright (no CLI flag); the
+	// service's playwright.config.ts enables them in 'use'. Add the html reporter
+	// alongside list so we get a browsable report uploaded.
+	"end2end-ui": `npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+PREVIEW_URL="$STAGING_URL" npx playwright test --reporter=list,html --trace=on`,
+}
+
+// PackCommand resolves what a pack actually RUNS: its own Command when the pack
+// declares one, else the built-in for its type, else "" (unknown — the runner
+// script turns that into the same ::FATAL the switch used to emit, so an
+// unconfigured pack still fails as a pack rather than silently passing).
+//
+// proven-by: TestPackCommand_BuiltInsAndOverride, TestPackCommand_UnknownTypeIsEmpty
+func PackCommand(t Test) string {
+	if c := strings.TrimSpace(t.Command); c != "" {
+		return c
+	}
+	return packCommands[t.PackType]
 }
 
 // Args bundles the per-arrival fields needed to render a Job.
@@ -435,6 +473,9 @@ func (d *Dispatcher) buildJob(args Args, t Test, jobName string) (*batchv1.Job, 
 		{Name: "VERSION", Value: args.Version},
 		{Name: "TEST_PACK", Value: t.PackName},
 		{Name: "TEST_PACK_TYPE", Value: t.PackType},
+		// THE COMMAND THIS PACK RUNS. Resolved here (pack row > built-in by type)
+		// so the runner script has no switch at all — it runs what it is given.
+		{Name: "TEST_PACK_CMD", Value: PackCommand(t)},
 		{Name: "RESULT_STORE_BUCKET", Value: d.cfg.ResultStoreBucket},
 		{Name: "RESULT_STORE_PATH_PREFIX", Value: prefix},
 		{Name: "CLUSTER_ID", Value: d.cfg.ClusterID},
@@ -470,6 +511,9 @@ func (d *Dispatcher) buildJob(args Args, t Test, jobName string) (*batchv1.Job, 
 	// end2end-ui) uses the universal playwright RunnerImage + the
 	// clone+health+test+upload runnerScript.
 	image := d.cfg.RunnerImage
+	if img := strings.TrimSpace(t.Image); img != "" {
+		image = img // a pack whose tooling is not in the shared runner image
+	}
 	script := runnerScript
 
 	// Resolve resources with precedence pack > service > global > defensive
@@ -792,30 +836,16 @@ echo "==> staging healthy"
 
 cd "$TEST_PACK"
 TEST_EXIT=0
-case "$TEST_PACK_TYPE" in
-  end2end)
-    # NOT -x: the script is run as "bash run.sh", so the executable bit is not needed — and a
-    # repo scaffolded through a forge API has every file at 100644 (measured: customer17's
-    # demo-board and demo-rates, 2026-12-30, both "::FATAL no executable run.sh in end2end" while
-    # the template's own copies are 100755). Existence is the question this needs to ask.
-    [ -f run.sh ] || { echo "::FATAL no run.sh in $TEST_PACK"; exit 1; }
-    PREVIEW_URL="$STAGING_URL" bash run.sh || TEST_EXIT=$?
-    ;;
-  end2end-ui)
-    npm ci --no-audit --no-fund || npm install --no-audit --no-fund
-    # Trace/screenshot/video are config-only in Playwright (no CLI flag);
-    # service playwright.config.ts already enables them in 'use'. Add the
-    # html reporter alongside list so we get a browsable report uploaded.
-    PREVIEW_URL="$STAGING_URL" \
-      npx playwright test \
-        --reporter=list,html \
-        --trace=on \
-        || TEST_EXIT=$?
-    ;;
-  *)
-    echo "::FATAL unsupported TEST_PACK_TYPE=$TEST_PACK_TYPE"; exit 1
-    ;;
-esac
+# NO SWITCH HERE: the command was resolved by the controller (the pack's own
+# command: in config/qa-services.yaml, else the built-in for its type) and
+# arrives as TEST_PACK_CMD. An empty one is a pack type with no built-in AND no
+# declared command — still a FAILED pack, not a silent pass.
+if [ -z "${TEST_PACK_CMD:-}" ]; then
+  echo "::FATAL TEST_PACK_TYPE=$TEST_PACK_TYPE has no built-in command and the pack declares none (set command: on the pack in qa-services.yaml)"
+  exit 1
+fi
+echo "==> pack command: $(printf '%s' "$TEST_PACK_CMD" | head -1)"
+PREVIEW_URL="$STAGING_URL" bash -c "$TEST_PACK_CMD" || TEST_EXIT=$?
 ` + resultsUploadFragment + `
 
 # Playwright artifacts — trace.zip + screenshots + videos + HTML report.
