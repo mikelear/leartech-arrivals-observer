@@ -356,6 +356,11 @@ func (c *Controller) handlePending(ctx context.Context, u *unstructured.Unstruct
 		t := dispatch.Test{
 			PackName: asString(pm["name"]),
 			PackType: asString(pm["type"]),
+			// A pack may declare what it RUNS (config/qa-services.yaml) — the
+			// dispatcher resolves it (pack command > built-in by type). Absent
+			// = the built-in for the type, exactly as before.
+			Command: asString(pm["command"]),
+			Image:   asString(pm["image"]),
 		}
 		if resMap, ok := pm["resources"].(map[string]any); ok && len(resMap) > 0 {
 			t.Resources = decodeResources(resMap)

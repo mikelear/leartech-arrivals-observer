@@ -69,11 +69,19 @@ func TestRunnerScript_LogJsonHelperStampsFullFieldSet(t *testing.T) {
 //
 // proven-by: TestRunnerScript_RunsAPackWhoseRunShIsNotExecutable
 func TestRunnerScript_RunsAPackWhoseRunShIsNotExecutable(t *testing.T) {
-	if strings.Contains(runnerScript, "[ -x run.sh ]") {
-		t.Error("the runner refuses a pack whose run.sh lacks the executable bit, though it runs it with bash")
+	// The check lives in the BUILT-IN end2end command (dispatch.packCommands):
+	// the runner script no longer has a per-type switch — the controller
+	// resolves the command and the script runs what it is handed.
+	if strings.Contains(packCommands["end2end"], "[ -x run.sh ]") {
+		t.Error("the end2end command refuses a pack whose run.sh lacks the executable bit, though it runs it with bash")
 	}
-	if !strings.Contains(runnerScript, "[ -f run.sh ]") {
-		t.Error("the runner must ask whether run.sh exists")
+	if !strings.Contains(packCommands["end2end"], "[ -f run.sh ]") {
+		t.Error("the end2end command must ask whether run.sh exists")
+	}
+	for _, cmd := range packCommands {
+		if strings.Contains(cmd, "[ -x ") {
+			t.Error("a built-in pack command requires an executable bit it does not need (bash runs it)")
+		}
 	}
 }
 

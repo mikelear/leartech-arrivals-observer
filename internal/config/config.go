@@ -34,11 +34,29 @@ import (
 // wins for name collisions per K8s semantics). Useful for pack-specific
 // tuning (e.g. PLAYWRIGHT_WORKERS=1 on the heavy pack) without
 // polluting every other pack's env.
+// Command (optional) REPLACES the built-in command for this pack's Type. The
+// value runs with `bash -c` from the pack's directory inside the service repo
+// checkout, with STAGING_URL (and PREVIEW_URL, same value) + the standard env
+// in scope, and its exit code is the pack's verdict. The two built-in types are just
+// two default commands (see dispatch.packCommands): end2end runs `bash run.sh`,
+// end2end-ui runs `npx playwright test`.
+//
+// WHY IT EXISTS. A pack TYPE used to be a case in an inline bash switch inside
+// the observer's runner script — while the CRD already enumerates
+// contract/unit/load as legal types. Declaring a pack of any new type was
+// therefore a Go edit, an image rebuild and an observer release, and the
+// declaration ({name, type}) did not say what would run. Now a pack declares
+// its command: a third pack type is a ROW here, not a code path.
+//
+// Image (optional) replaces the observer's dispatch runner image for this pack
+// only — for a pack whose tooling is not in the shared runner image.
 type TestPack struct {
 	Name      string                       `json:"name"`
 	Type      string                       `json:"type"`
 	Resources *corev1.ResourceRequirements `json:"resources,omitempty"`
 	Env       []corev1.EnvVar              `json:"env,omitempty"`
+	Command   string                       `json:"command,omitempty"`
+	Image     string                       `json:"image,omitempty"`
 }
 
 // ServiceConfig is the per-service dispatch configuration that the watcher
