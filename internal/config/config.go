@@ -37,7 +37,7 @@ import (
 // Command (optional) REPLACES the built-in command for this pack's Type. The
 // value runs with `bash -c` from the pack's directory inside the service repo
 // checkout, with STAGING_URL (and PREVIEW_URL, same value) + the standard env
-// in scope, and must exit non-zero on failure. The two built-in types are just
+// in scope, and its exit code is the pack's verdict. The two built-in types are just
 // two default commands (see dispatch.packCommands): end2end runs `bash run.sh`,
 // end2end-ui runs `npx playwright test`.
 //
