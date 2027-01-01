@@ -286,7 +286,7 @@ dispatch:
   # so it must exist in both.  proven-by: TestChart_ConfigMap_RunnerImageRegistryIsOverridable
   runnerImageRegistry: us-central1-docker.pkg.dev/product-first/oci
   runnerImageRepository: leartech-testing
-  runnerImageTag: "0.56.18"
+  runnerImageTag: "0.56.19"
 
   # Container image used ONLY for testPacks of type `plan-conformance`.
   # Self-contained runner (scenario corpus embedded via go:embed) — it
