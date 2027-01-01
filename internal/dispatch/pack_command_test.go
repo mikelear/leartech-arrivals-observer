@@ -15,8 +15,19 @@ func TestPackCommand_BuiltInsAndOverride(t *testing.T) {
 	if got := PackCommand(Test{PackType: "end2end"}); !strings.Contains(got, "bash run.sh") {
 		t.Errorf("end2end built-in = %q, want the bash run.sh command", got)
 	}
-	if got := PackCommand(Test{PackType: "end2end-ui"}); !strings.Contains(got, "npx playwright test") {
+	if got := PackCommand(Test{PackType: "end2end-ui"}); !strings.Contains(got, "playwright test") {
 		t.Errorf("end2end-ui built-in = %q, want the playwright command", got)
+	}
+	// THE IMAGE'S PLAYWRIGHT, NOT THE REPOSITORY'S. The runner image owns the browsers;
+	// a repo that pins its own playwright (a drifted caret pin) fails with "Executable
+	// doesn't exist at /ms-playwright/chromium_headless_shell-1223". The built-in hides
+	// the repo's copy and runs the global binary.
+	if got := PackCommand(Test{PackType: "end2end-ui"}); !strings.Contains(got, ".qa-pack-hidden") ||
+		!strings.Contains(got, `PREVIEW_URL="$STAGING_URL" playwright test`) {
+		t.Errorf("end2end-ui built-in = %q, want: hide the repo's playwright and run the image's", got)
+	}
+	if strings.Contains(PackCommand(Test{PackType: "end2end-ui"}), "npx playwright") {
+		t.Error("end2end-ui still runs npx playwright — that resolves the REPOSITORY's package against the IMAGE's browsers")
 	}
 	// A pack that declares its own command runs THAT, whatever its type says.
 	custom := Test{PackType: "end2end", Command: "make contract-check"}

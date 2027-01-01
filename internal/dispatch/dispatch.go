@@ -121,8 +121,25 @@ PREVIEW_URL="$STAGING_URL" bash run.sh`,
 	// Trace/screenshot/video are config-only in Playwright (no CLI flag); the
 	// service's playwright.config.ts enables them in 'use'. Add the html reporter
 	// alongside list so we get a browsable report uploaded.
+	//
+	// THE IMAGE'S PLAYWRIGHT, NOT THE REPOSITORY'S — the same rule qa-pack --ui
+	// learned: the BROWSERS belong to the runner image, and a repository that pins
+	// its own `playwright` (a caret pin that drifted to 1.60 is the measured case)
+	// fails with `Executable doesn't exist at /ms-playwright/chromium_headless_shell-1223`.
+	// Hiding the repository's copy makes resolution fall through to the image's
+	// (NODE_PATH=/usr/lib/node_modules), so the version that runs is the version
+	// whose browsers are here.
 	"end2end-ui": `npm ci --no-audit --no-fund || npm install --no-audit --no-fund
-PREVIEW_URL="$STAGING_URL" npx playwright test --reporter=list,html --trace=on`,
+for nm in "$PWD/node_modules" "$(dirname "$PWD")/node_modules"; do
+  for pkg in playwright @playwright/test; do
+    if [ -d "$nm/$pkg" ]; then
+      mkdir -p "$nm/.qa-pack-hidden/$(dirname "$pkg")"
+      mv "$nm/$pkg" "$nm/.qa-pack-hidden/$pkg"
+      echo "[end2end-ui] the repo ships its own $pkg; using the image's"
+    fi
+  done
+done
+PREVIEW_URL="$STAGING_URL" playwright test --reporter=list,html --trace=on`,
 }
 
 // PackCommand resolves what a pack actually RUNS: its own Command when the pack
