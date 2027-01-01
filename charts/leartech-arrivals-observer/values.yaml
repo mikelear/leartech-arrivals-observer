@@ -276,17 +276,17 @@ dispatch:
   peerRolloutGate: true
   # Bound on how long that gate may hold an Arrival in Pending.
   maxDeferralMinutes: 10
-  # Container image used by the dispatched K8s Job to run a test pack
-  # against the arrival's stagingUrl. Default `playwright-runner` ships
-  # Playwright + Chromium + gcloud + python + bash + npm — universal
-  # for both end2end (bash run.sh) and end2end-ui (npx playwright test).
+  # Container image used by the dispatched K8s Job to run a test pack against the arrival's
+  # stagingUrl. leartech-testing carries qa-pack (THE pack entrypoint the catalog's preview
+  # tasks also call), playwright + browsers, e2e/e2erun/e2eskipcontract, kubectl and gcloud —
+  # the built-in pack commands are `qa-pack run --pack ... --url $STAGING_URL --staging`.
   # Override per-cluster via dispatch.runnerImageRegistry (e.g. AZ ACR).
   #
   # The registry is per cluster (az overrides it to its ACR); the TAG is not,
   # so it must exist in both.  proven-by: TestChart_ConfigMap_RunnerImageRegistryIsOverridable
   runnerImageRegistry: us-central1-docker.pkg.dev/product-first/oci
-  runnerImageRepository: playwright-runner
-  runnerImageTag: "0.28.0"
+  runnerImageRepository: leartech-testing
+  runnerImageTag: "0.56.18"
 
   # Container image used ONLY for testPacks of type `plan-conformance`.
   # Self-contained runner (scenario corpus embedded via go:embed) — it

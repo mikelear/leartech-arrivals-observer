@@ -111,35 +111,16 @@ type Test struct {
 //
 // proven-by: TestPackCommand_BuiltInsAndOverride
 var packCommands = map[string]string{
-	// NOT -x on run.sh: the script is run as "bash run.sh", so the executable bit
-	// is not needed — and a repo scaffolded through a forge API has every file at
-	// 100644 (measured: customer17's demo-board and demo-rates, 2026-12-30, both
-	// "::FATAL no executable run.sh in end2end" while the template's own copies are
-	// 100755). Existence is the question this needs to ask.
-	"end2end": `[ -f run.sh ] || { echo "::FATAL no run.sh in $TEST_PACK"; exit 1; }
-PREVIEW_URL="$STAGING_URL" bash run.sh`,
-	// Trace/screenshot/video are config-only in Playwright (no CLI flag); the
-	// service's playwright.config.ts enables them in 'use'. Add the html reporter
-	// alongside list so we get a browsable report uploaded.
+	// BOTH PACKS ARE RUN BY qa-pack — the SAME entrypoint the preview task calls, in the
+	// same image (leartech-testing). The observer used to own a copy of each command: a
+	// bash run.sh and an npx playwright test, and the copies drifted from the catalog's
+	// (the repo's own playwright shadowing the image's browsers was the last one). Now the
+	// observation side only passes WHAT (the pack) and WHERE (the staging url, --staging).
 	//
-	// THE IMAGE'S PLAYWRIGHT, NOT THE REPOSITORY'S — the same rule qa-pack --ui
-	// learned: the BROWSERS belong to the runner image, and a repository that pins
-	// its own `playwright` (a caret pin that drifted to 1.60 is the measured case)
-	// fails with `Executable doesn't exist at /ms-playwright/chromium_headless_shell-1223`.
-	// Hiding the repository's copy makes resolution fall through to the image's
-	// (NODE_PATH=/usr/lib/node_modules), so the version that runs is the version
-	// whose browsers are here.
-	"end2end-ui": `npm ci --no-audit --no-fund || npm install --no-audit --no-fund
-for nm in "$PWD/node_modules" "$(dirname "$PWD")/node_modules"; do
-  for pkg in playwright @playwright/test; do
-    if [ -d "$nm/$pkg" ]; then
-      mkdir -p "$nm/.qa-pack-hidden/$(dirname "$pkg")"
-      mv "$nm/$pkg" "$nm/.qa-pack-hidden/$pkg"
-      echo "[end2end-ui] the repo ships its own $pkg; using the image's"
-    fi
-  done
-done
-PREVIEW_URL="$STAGING_URL" playwright test --reporter=list,html --trace=on`,
+	// --staging, not just --url: the service's playwright.config.ts tells preview from
+	// staging by which of PREVIEW_URL / STAGING_URL is set. proven-by: TestPackCommand_BuiltInsAndOverride
+	"end2end":    `qa-pack run --pack "$PWD" --url "$STAGING_URL" --staging`,
+	"end2end-ui": `qa-pack run --pack "$PWD" --url "$STAGING_URL" --staging --ui`,
 }
 
 // PackCommand resolves what a pack actually RUNS: its own Command when the pack

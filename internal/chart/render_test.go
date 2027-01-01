@@ -392,10 +392,11 @@ func TestChart_ConfigMap_RunnerImageRegistryIsOverridable(t *testing.T) {
 	vals := chartValues(t)
 	dispatch, ok := vals["dispatch"].(map[string]any)
 	require.True(t, ok)
-	assert.Equal(t, "0.28.0", dispatch["runnerImageTag"],
+	assert.Equal(t, "0.56.18", dispatch["runnerImageTag"],
 		"the pinned tag must exist in BOTH registries. 0.51.5 was released to gcp only "+
 			"(leartech-dockerfiles #145 ran no az build), and this one value is shared, so "+
-			"az's packs could not start at all.")
+			"az's packs could not start at all. 0.56.18 is leartech-testing — the image "+
+			"carrying qa-pack, which is what the built-in pack commands call.")
 }
 
 // chartValues loads the chart's own values.yaml, so a test can assert the
