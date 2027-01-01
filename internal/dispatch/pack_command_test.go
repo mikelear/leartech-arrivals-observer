@@ -12,22 +12,30 @@ import (
 //
 // proven-by: TestPackCommand_BuiltInsAndOverride
 func TestPackCommand_BuiltInsAndOverride(t *testing.T) {
-	if got := PackCommand(Test{PackType: "end2end"}); !strings.Contains(got, "bash run.sh") {
-		t.Errorf("end2end built-in = %q, want the bash run.sh command", got)
+	// BOTH BUILT-INS ARE qa-pack — the same entrypoint the catalog's preview tasks call, in
+	// the same image. The observer owned a copy of each command and the copies drifted from
+	// the catalog's (a repo's own playwright shadowing the image's browsers was the last).
+	// proven-by: TestPackCommand_BuiltInsAndOverride
+	// --pack "$PWD": the runner script has already cd'd into the pack directory (and the
+	// pack's directory name is not always the pack's name), so the pack is WHERE WE ARE.
+	for _, tc := range []struct{ typ string }{{"end2end"}, {"end2end-ui"}} {
+		got := PackCommand(Test{PackType: tc.typ})
+		if !strings.Contains(got, `qa-pack run --pack "$PWD"`) {
+			t.Errorf("%s built-in = %q, want qa-pack run --pack \"$PWD\"", tc.typ, got)
+		}
+		if !strings.Contains(got, `--url "$STAGING_URL"`) {
+			t.Errorf("%s built-in = %q, want the staging url passed as --url", tc.typ, got)
+		}
+		if !strings.Contains(got, "--staging") {
+			t.Errorf("%s built-in = %q: a staging run must say --staging, or the service's "+
+				"playwright config reads mode=preview and skips its staging-only specs", tc.typ, got)
+		}
 	}
-	if got := PackCommand(Test{PackType: "end2end-ui"}); !strings.Contains(got, "playwright test") {
-		t.Errorf("end2end-ui built-in = %q, want the playwright command", got)
+	if got := PackCommand(Test{PackType: "end2end-ui"}); !strings.Contains(got, "--ui") {
+		t.Errorf("end2end-ui built-in = %q, want qa-pack --ui (the Playwright pack)", got)
 	}
-	// THE IMAGE'S PLAYWRIGHT, NOT THE REPOSITORY'S. The runner image owns the browsers;
-	// a repo that pins its own playwright (a drifted caret pin) fails with "Executable
-	// doesn't exist at /ms-playwright/chromium_headless_shell-1223". The built-in hides
-	// the repo's copy and runs the global binary.
-	if got := PackCommand(Test{PackType: "end2end-ui"}); !strings.Contains(got, ".qa-pack-hidden") ||
-		!strings.Contains(got, `PREVIEW_URL="$STAGING_URL" playwright test`) {
-		t.Errorf("end2end-ui built-in = %q, want: hide the repo's playwright and run the image's", got)
-	}
-	if strings.Contains(PackCommand(Test{PackType: "end2end-ui"}), "npx playwright") {
-		t.Error("end2end-ui still runs npx playwright — that resolves the REPOSITORY's package against the IMAGE's browsers")
+	if got := PackCommand(Test{PackType: "end2end"}); strings.Contains(got, "--ui") {
+		t.Errorf("end2end built-in = %q, must not be the Playwright pack", got)
 	}
 	// A pack that declares its own command runs THAT, whatever its type says.
 	custom := Test{PackType: "end2end", Command: "make contract-check"}
@@ -40,7 +48,7 @@ func TestPackCommand_BuiltInsAndOverride(t *testing.T) {
 		t.Errorf("pack type contract with a declared command = %q", got)
 	}
 	// Whitespace-only is not a command.
-	if got := PackCommand(Test{PackType: "end2end", Command: "   "}); !strings.Contains(got, "bash run.sh") {
+	if got := PackCommand(Test{PackType: "end2end", Command: "   "}); !strings.Contains(got, "qa-pack run --pack") {
 		t.Errorf("blank declared command = %q, want the built-in", got)
 	}
 }
